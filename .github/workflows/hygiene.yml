@@ -1,0 +1,59 @@
+name: Repository Hygiene & Showcase Guard CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify required governance docs, zero secrets, and zero public source code
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+
+          root = Path(".")
+          required = [
+              "README.md",
+              "SECURITY.md",
+              "PRIVACY.md",
+              "ARCHITECTURE.md",
+              "THREAT_MODEL.md",
+              "PRIVACY_DATA_MAP.md",
+              "PROJECT_STATUS.md",
+              "COMPLIANCE_CHECKLIST.md",
+          ]
+          missing = [f for f in required if not (root / f).exists()]
+          assert not missing, f"Missing required governance files: {missing}"
+
+          # Showcase-only guard: keep proprietary application code private
+          forbidden = [d for d in ("backend", "frontend", "Dockerfile") if (root / d).exists()]
+          assert not forbidden, f"Unexpected source artifact in showcase repo: {forbidden}"
+
+          env_files = [
+              str(p) for p in root.rglob(".env*")
+              if p.is_file() and p.name != ".env.example" and ".git" not in p.parts
+          ]
+          assert not env_files, f"Tracked .env files detected: {env_files}"
+
+          pat = re.compile(r"(AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----)")
+          for p in root.rglob("*"):
+              if not p.is_file() or ".git" in p.parts:
+                  continue
+              if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico"}:
+                  continue
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              assert not pat.search(txt), f"Potential secret pattern in {p}"
+              if p.suffix.lower() == ".json":
+                  json.loads(txt)
+
+          print("SHOWCASE_HYGIENE_PASSED=True")
+          PY
