@@ -1,0 +1,14 @@
+{
+  "product": "RD NODI THULI Monochrome Batch Frame Studio",
+  "version": "1.0.0",
+  "wcagTarget": "AA",
+  "color": {
+    "studioVoid": "#0A0A0A",
+    "surfaceElevated": "#141414",
+    "textBright": "#FAFAFA",
+    "textMuted": "#A3A3A3",
+    "accentEmerald": "#10B981",
+    "borderSubtle": "#262626"
+  },
+  "fpsBounds": { "min": 0.05, "max": 120 }
+}
